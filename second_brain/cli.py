@@ -1,4 +1,4 @@
-import argparse, hashlib, json, os, re, sqlite3, subprocess, sys, urllib.request
+import argparse, ast, hashlib, json, os, re, sqlite3, subprocess, sys, urllib.request
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -43,8 +43,19 @@ def main():
     i=s.add_parser("ingest"); i.add_argument("path")
     a=s.add_parser("ask"); a.add_argument("query")
     t=s.add_parser("tryout"); t.add_argument("note"); t.add_argument("--approve",action="store_true")
+    s.add_parser("reindex",help="rebuild the search index from existing notes/*.md (no new notes written)")
     args=p.parse_args()
     if args.cmd=="capture": save_note(args.text,extra_tags=args.tag)
+    elif args.cmd=="reindex":
+        n=0
+        for f in sorted(NOTES.glob("*.md")):
+            body=f.read_text(errors="ignore")
+            m=re.search(r"^title: (.*)$",body,re.M); title=m.group(1).strip() if m else f.stem
+            m=re.search(r"^tags: (\[.*\])$",body,re.M)
+            try: tags=ast.literal_eval(m.group(1)) if m else []
+            except (ValueError,SyntaxError): tags=[]
+            index_note(f,title,body,tags); n+=1
+        audit("reindex",f"{n} notes"); print(f"Reindexed {n} notes.")
     elif args.cmd=="ingest":
         for f in Path(args.path).rglob("*"):
             if f.is_file() and f.suffix in {".md",".txt"}: save_note(f.read_text(errors="ignore"),source=str(f))
