@@ -6,9 +6,12 @@ Local-first personal AI agent / second brain. Capture links, notes, code tricks;
 ```bash
 python3 -m second_brain capture "Claude Code cost trick: use /compact" --tag claude-code
 python3 -m second_brain ingest inbox/
+python3 -m second_brain reindex
 python3 -m second_brain ask "claude code cost"
 python3 -m second_brain tryout notes/<note>.md --approve
 ```
+
+Run `reindex` after `git pull` or after adding/editing notes by hand: it rebuilds the search index from existing `notes/*.md` without creating new notes. The index (`second_brain.db`) is local and not tracked by git, so a fresh clone needs one `reindex` before `ask` finds anything.
 
 ## Design
 - Capture -> Organize (summarize/tag/link) -> Store (Markdown + SQLite FTS) -> Recall (search + answer with sources) -> Tryout (sandbox run, PASS/FAIL evidence)
